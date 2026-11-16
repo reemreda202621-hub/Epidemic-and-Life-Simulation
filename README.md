@@ -1,1 +1,1 @@
-# -Epidemic-and-Life-Simulation
+# Epidemic-and-Life-Simulation
