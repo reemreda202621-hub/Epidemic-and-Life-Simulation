@@ -95,20 +95,46 @@ def step(grid, day, params):
 
 
 
-def run_simulation(params):
-    """This runs the simulation based on current parameters for each day. Appends each day's statistics into history."""
+def run_simulation(params, seed = None, return_grids = False):
+    """This runs the simulation based on current parameters for each day. Appends each day's statistics into history.
+    Returns history and grids for visualization purposes."""
+    if seed is not None:
+        random.seed(seed) # If a seed is provided, the random number generator will be seeded with that value. This ensures that the simulation is reproducible.
     grid = create_grid(params['rows'], params['cols'], params['initial_infected'])
     history = []
-    history.append(count_states(grid, 0))
-    grids = [grid]
+    history.append(count_states(grid, 0)) # Appends the initial grid's statistics into history, which is day 0.
+    grids = [grid] # Store all the grids for each day, for visualization purposes. The first grid is the initial grid, which is day 0.
 
     for day in range (1, params['max_days'] + 1):
         grid = step(grid, day, params)
         stats = count_states(grid, day)
         history.append(stats)
         grids.append(grid)
+        if stats['I'] == 0 and stats['Q'] == 0: # If there are no Infected and Quarantined cells, the simulation ends early.
+            break
 
+    if return_grids:
+        return history, grids # Returns both the history and the grids for visualization purposes.
+    else:
+        return history # Returns only the history of the simulation.
 
+if __name__ == "__main__":
+    base_params = {
+        "rows": 10,
+        "cols": 10,
+        "initial_infected": 3,
+        "max_days": 200,
+        "infection_prob": 0.35,
+        "recovery_prob": 0.25,
+        "quarantine_day": 5,
+        "quarantine_rate": 0.3,
+        "vaccination_day": 8,
+        "vaccination_rate": 0.2,
+    }
+
+    # 1. Default return + reproducibility
+    h1 = run_simulation(base_params, seed=42)
+    print(h1) 
 
 
 
