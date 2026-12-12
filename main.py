@@ -1,8 +1,9 @@
 """Command-line interface for the SIRQV Epidemic and Life Simulation."""
 from io_utils import save_to_csv
 from simulation import run_simulation
-from visualization import plot_simulation, plot_comparison
+from visualization import plot_simulation, plot_comparison, animate_grid
 
+# Default simulation settings used for Option 1 (quick run) and Option 3 (comparison)
 DEFAULT_PARAMETERS = {"rows":20, 
                       "cols":20,
                       "initial_infected":5,
@@ -19,35 +20,39 @@ def get_int(prompt,min_val=1,max_val=None):
     """ Prompt the user for an integer within [min_val, max_val]."""
     while True:
         try:
+            # Convert user input string to an integer; raises ValueError if invalid
             val=int(input(prompt))
             if val<min_val:
                 print(f"Please enter a whole number >={min_val}: ")
                 continue
+            # Check != None first to avoid comparing an int to None (TypeError)
             if max_val != None and val>max_val:
                 print(f"Please enter a whole number <={max_val}: ")
                 continue
             return val 
         except ValueError:
-            print("Please enter a whole number: ")
+            print("ERROR! Please enter a whole number")
 
 
 def get_float(prompt,min_val=0.0,max_val=1.0):
     """ Prompt the user for a float within [min_val, max_val]."""
     while True:
         try:
+            # Convert user input string to a decimal number; raises ValueError if invalid
             val=float(input(prompt))
             if val>max_val or val<min_val:
                 print(f"Please enter a number between {min_val} and {max_val}: ")
                 continue
             return val
         except ValueError:
-            print("Please enter a valid decimal number: ")
+            print("ERROR! Please enter a valid decimal number")
 
 
 def get_seed():
     """Prompt the user for an optional custom integer seed, or None for random."""
     while True:
         raw = input("Enter a custom seed (or press Enter for default/random): ").strip()
+        # Pressing Enter leaves the seed as None so each run is randomized
         if raw == "":
             return None
         try:
@@ -59,12 +64,14 @@ def get_seed():
 def get_custom_parameters():
     """ Collect all 10 simulation parameters from the user."""
     print("\n--- Custom Parameters ---")
+    # Grid must be at least 2x2 so cells have neighbors to infect
     rows=get_int("please enter number of rows >=2: ",min_val=2)
     cols=get_int("please enter number of columns >=2: ",min_val=2)
 
+    # Cap initial_infected at rows * cols so it never exceeds total grid cells
     custom_params={ "rows":rows,
                     "cols":cols,
-                    "initial_infected":get_int(f"Please enter initial infected(1-{rows*cols})",min_val=1,max_val=rows*cols),
+                    "initial_infected":get_int(f"Please enter initial infected(1-{rows*cols}: )",min_val=1,max_val=rows*cols),
                     "infection_prob":get_float("Please enter probability of infection (0.0-1.0): "),
                     "recovery_prob":get_float("Please enter probability of recovery: "),
                     "quarantine_rate":get_float("Please enter quarantine rate(0.0-1.0): "),
@@ -78,6 +85,7 @@ def get_custom_parameters():
 
 def build_comparison_scenarios(base_params):
     """Create 4 parameter sets comparing intervention strategies"""
+    # Use .copy() for each scenario so modifying rates does not overwrite base_params
     no_intervention=base_params.copy()
     no_intervention["quarantine_rate"]=0.0
     no_intervention["vaccination_rate"]=0.0
@@ -101,6 +109,7 @@ def build_comparison_scenarios(base_params):
 def run_comparison(base_params, seed=None):
     """Run all comparison scenarios and plot the results."""
     scenario_params=build_comparison_scenarios(base_params)
+    # Run each scenario with the same seed so the comparison is fair and reproducible
     scenarios={
         name:run_simulation(params,seed=seed)
         for name, params in scenario_params.items()
@@ -118,6 +127,7 @@ def main():
         print("4. Exit")
         choice=input("select an option(1-4): ").strip()
         if choice=="1":
+            # Copy DEFAULT_PARAMETERS so the global defaults stay unmodified
             params=DEFAULT_PARAMETERS.copy()
         elif choice=="2":
             params=get_custom_parameters()
@@ -131,11 +141,16 @@ def main():
         else: 
             print("Invalid choice. Please enter 1-4")
             continue
+        # Ask for an optional seed, then run the simulation and save/visualize results
         seed=get_seed()
         print(params)
-        history=run_simulation(params, seed=seed)
+        # return_grids=True returns both daily counts (history) and 2D grid snapshots (grids)
+        history,grids=run_simulation(params, seed=seed, return_grids=True)
         saved_file = save_to_csv(history)
         print(f"Results saved to {saved_file}")
         plot_simulation(history)
+        if input("Show 2D grid animation? (y/n): ").strip().lower() == "y":
+            animate_grid(grids)
+# Only launch the interactive menu when main.py is run directly (not when imported by pytest)
 if __name__ == "__main__":
     main()
