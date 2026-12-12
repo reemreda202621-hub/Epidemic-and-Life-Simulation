@@ -44,6 +44,18 @@ def get_float(prompt,min_val=0.0,max_val=1.0):
             print("Please enter a valid decimal number: ")
 
 
+def get_seed():
+    """Prompt the user for an optional custom integer seed, or None for random."""
+    while True:
+        raw = input("Enter a custom seed (or press Enter for default/random): ").strip()
+        if raw == "":
+            return None
+        try:
+            return int(raw)
+        except ValueError:
+            print("Please enter a whole number or press Enter for random.")
+
+
 def get_custom_parameters():
     """ Collect all 10 simulation parameters from the user."""
     print("\n--- Custom Parameters ---")
@@ -86,11 +98,11 @@ def build_comparison_scenarios(base_params):
     }
 
     
-def run_comparison(base_params):
+def run_comparison(base_params, seed=None):
     """Run all comparison scenarios and plot the results."""
     scenario_params=build_comparison_scenarios(base_params)
     scenarios={
-        name:run_simulation(params)
+        name:run_simulation(params,seed=seed)
         for name, params in scenario_params.items()
     }
     plot_comparison(scenarios)
@@ -110,7 +122,8 @@ def main():
         elif choice=="2":
             params=get_custom_parameters()
         elif choice=="3":
-            run_comparison(DEFAULT_PARAMETERS)
+            seed=get_seed()
+            run_comparison(DEFAULT_PARAMETERS,seed=seed)
             continue
         elif choice=="4":
             print("goodbye :p")
@@ -118,8 +131,9 @@ def main():
         else: 
             print("Invalid choice. Please enter 1-4")
             continue
+        seed=get_seed()
         print(params)
-        history=run_simulation(params, seed = 47)
+        history=run_simulation(params, seed=seed)
         saved_file = save_to_csv(history)
         print(f"Results saved to {saved_file}")
         plot_simulation(history)

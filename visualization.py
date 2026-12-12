@@ -88,34 +88,43 @@ def plot_comparison(scenarios, metric="I", title="Scenario Comparison", save_pat
 
 
 def animate_grid(grids, title="Epidemic 2D Spread", interval=250, save_path=None, show=True):
-    """
-    Animate a sequence of 2D grids over time.
-
-    Parameters:
-    - grids: List of 2D lists (one per day) containing 'S', 'I', 'R', 'Q', 'V'.
-    - title: Title of the animation.
-    - interval: Delay between frames in milliseconds.
-    - save_path: Optional file path to save the animation (e.g., 'spread.gif').
-    - show: Whether to display the animation window.
-    """
+    """Animate a sequence of 2D grids over time."""
     if not grids:
         raise ValueError("Grids list is empty; nothing to animate.")
 
     state_to_int = {"S": 0, "I": 1, "R": 2, "Q": 3, "V": 4}
     colors = ["blue", "red", "green", "orange", "purple"]
-    labels = [
-        "Susceptible (S)",
-        "Infected (I)",
-        "Recovered (R)",
-        "Quarantined (Q)",
-        "Vaccinated (V)",
-    ]
+    labels = ["Susceptible (S)", "Infected (I)", "Recovered (R)", "Quarantined (Q)", "Vaccinated (V)"]
     cmap = ListedColormap(colors)
 
-    numeric_grids = []
-    for grid in grids:
-        day_array = np.array([[state_to_int[cell] for cell in row] for row in grid])
-        numeric_grids.append(day_array)
+    numeric_grids = [
+        np.array([[state_to_int[cell] for cell in row] for row in grid])
+        for grid in grids
+    ]
+
+    fig, ax = plt.subplots(figsize=(7, 7))
+    img = ax.imshow(numeric_grids[0], cmap=cmap, vmin=0, vmax=4)
+    ax.set_xticks([])
+    ax.set_yticks([])
+
+    legend_handles = [Patch(facecolor=c, label=lbl) for c, lbl in zip(colors, labels)]
+    ax.legend(handles=legend_handles, loc="upper center", bbox_to_anchor=(0.5, -0.04), ncol=3)
+
+    def update(frame):
+        img.set_data(numeric_grids[frame])
+        ax.set_title(f"{title} — Day {frame}")
+        return [img]
+
+    anim = FuncAnimation(fig, update, frames=len(numeric_grids), interval=interval, blit=False, repeat=False)
+
+    if save_path:
+        anim.save(save_path, writer="pillow")
+        print(f"Animation saved to {save_path}")
+
+    if show:
+        plt.show()
+
+    plt.close(fig)
 
 
 
