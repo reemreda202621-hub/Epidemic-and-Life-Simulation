@@ -1,15 +1,7 @@
 """Command-line interface for the SIRQV Epidemic and Life Simulation."""
-try:
-    from simulation import run_simulation
-except ImportError:
-    run_simulation=None
-
-try:
-    from visualization import plot_simulation, plot_comparison
-except ImportError:
-    plot_simulation=None
-    plot_comparison=None
-
+from io_utils import save_to_csv
+from simulation import run_simulation
+from visualization import plot_simulation, plot_comparison
 
 DEFAULT_PARAMETERS = {"rows":20, 
                       "cols":20,
@@ -29,14 +21,14 @@ def get_int(prompt,min_val=1,max_val=None):
         try:
             val=int(input(prompt))
             if val<min_val:
-                print(f"please enter a whole number >={min_val}")
+                print(f"Please enter a whole number >={min_val}: ")
                 continue
             if max_val != None and val>max_val:
-                print(f"please enter a whole number <={max_val}")
+                print(f"Please enter a whole number <={max_val}: ")
                 continue
             return val 
         except ValueError:
-            print("please enter a whole number")
+            print("Please enter a whole number: ")
 
 
 def get_float(prompt,min_val=0.0,max_val=1.0):
@@ -45,11 +37,11 @@ def get_float(prompt,min_val=0.0,max_val=1.0):
         try:
             val=float(input(prompt))
             if val>max_val or val<min_val:
-                print(f"please enter a number between {min_val} and {max_val}")
+                print(f"Please enter a number between {min_val} and {max_val}: ")
                 continue
             return val
         except ValueError:
-            print("please enter a valid decimal number")
+            print("Please enter a valid decimal number: ")
 
 
 def get_custom_parameters():
@@ -60,20 +52,76 @@ def get_custom_parameters():
 
     custom_params={ "rows":rows,
                     "cols":cols,
-                    "initial_infected":get_int(f"please enter inital infected(1-{rows*cols})",min_val=1,max_val=rows*cols),
-                    "infection_prob":get_float("please enter probability of infection (0.0-1.0): "),
-                    "recovery_prob":get_float("please enter probability of recovery: "),
-                    "quarantine_rate":get_float("please enter quarantine rate(0.0-1.0): "),
-                    "vaccination_rate":get_float("please enter vaccination rate (0.0-1.0): "),
-                    "quaratine_day":get_int("please enter quarantine start day (>=0): ",min_val=0),
-                    "vaccination_day":get_int("please enter vaccination day(>=0): ",min_val=0),
-                    "max_days":get_int("please enter maximum simulation days(>=1): ",min_val=1)
+                    "initial_infected":get_int(f"Please enter initial infected(1-{rows*cols})",min_val=1,max_val=rows*cols),
+                    "infection_prob":get_float("Please enter probability of infection (0.0-1.0): "),
+                    "recovery_prob":get_float("Please enter probability of recovery: "),
+                    "quarantine_rate":get_float("Please enter quarantine rate(0.0-1.0): "),
+                    "vaccination_rate":get_float("Please enter vaccination rate (0.0-1.0): "),
+                    "quarantine_day":get_int("Please enter quarantine start day (>=0): ",min_val=0),
+                    "vaccination_day":get_int("Please enter vaccination day(>=0): ",min_val=0),
+                    "max_days":get_int("Please enter maximum simulation days(>=1): ",min_val=1)
                     }
     return custom_params
+
+
+def build_comparison_scenarios(base_params):
+    """Create 4 parameter sets comparing intervention strategies"""
+    no_intervention=base_params.copy()
+    no_intervention["quarantine_rate"]=0.0
+    no_intervention["vaccination_rate"]=0.0
+
+    quarantine_only=base_params.copy()
+    quarantine_only["vaccination_rate"]=0.0
+
+    vaccine_only=base_params.copy()
+    vaccine_only["quarantine_rate"]=0.0
+
+    both=base_params.copy()
+
+    return {
+        "No Intervention":no_intervention,
+        "Quarantine Only":quarantine_only,
+        "Vaccine Only":vaccine_only,
+        "Both":both,
+    }
+
+    
+def run_comparison(base_params):
+    """Run all comparison scenarios and plot the results."""
+    scenario_params=build_comparison_scenarios(base_params)
+    scenarios={
+        name:run_simulation(params)
+        for name, params in scenario_params.items()
+    }
+    plot_comparison(scenarios)
+
+
 def main():
+    """Run the main terminal menu for the SIRQV epidemic simulation."""
     while True:
         print("\n=== SIRQV Epidemic Simulation ===")
         print("1. Run with default parameters")
         print("2. Run with custom parameters")
-        print("3. Run 2-scenario comparison (Wave 2)")
+        print("3. Run scenario comparison ")
         print("4. Exit")
+        choice=input("select an option(1-4): ").strip()
+        if choice=="1":
+            params=DEFAULT_PARAMETERS.copy()
+        elif choice=="2":
+            params=get_custom_parameters()
+        elif choice=="3":
+            run_comparison(DEFAULT_PARAMETERS)
+            continue
+        elif choice=="4":
+            print("goodbye :p")
+            break 
+        else: 
+            print("Invalid choice. Please enter 1-4")
+            continue
+        print(params)
+        history=run_simulation(params, seed = 47)
+        saved_file = save_to_csv(history)
+        print(f"Results saved to {saved_file}")
+        plot_simulation(history)
+if __name__ == "__main__":
+    main()
