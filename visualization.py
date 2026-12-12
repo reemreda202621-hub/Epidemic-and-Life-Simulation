@@ -1,4 +1,8 @@
 import matplotlib.pyplot as plt
+import numpy as np
+from matplotlib.animation import FuncAnimation
+from matplotlib.colors import ListedColormap
+from matplotlib.patches import Patch
 
 
 def plot_simulation(history, title="Epidemic Simulation", save_path="simulation_plot.png", show=True):
@@ -6,10 +10,10 @@ def plot_simulation(history, title="Epidemic Simulation", save_path="simulation_
     Plot simulation counts (S, I, R, Q, V) over time.
 
     Parameters:
-    - history: List of dictionaries containing daily simulation data.
-    - title: Title of the plot.
-    - save_path: File path to save the plot image (optional).
-    - show: Whether to display the plot window.
+- history: List of dictionaries containing daily simulation data.
+- title: Title of the plot.
+- save_path: File path to save the plot image (optional).
+- show: Whether to display the plot window.
     """
     if not history:
         raise ValueError("History is empty; nothing to plot.")
@@ -49,11 +53,11 @@ def plot_comparison(scenarios, metric="I", title="Scenario Comparison", save_pat
     Compare a single metric (default: Infected 'I') across multiple scenarios.
 
     Parameters:
-    - scenarios: Dictionary mapping scenario name to its history list.
-    - metric: The state key to compare ('S', 'I', 'R', 'Q', or 'V').
-    - title: Title of the plot.
-    - save_path: File path to save the plot image (optional).
-    - show: Whether to display the plot window.
+- scenarios: Dictionary mapping scenario name to its history list.
+- metric: The state key to compare ('S', 'I', 'R', 'Q', or 'V').
+- title: Title of the plot.
+- save_path: File path to save the plot image (optional).
+- show: Whether to display the plot window.
     """
     if not scenarios:
         raise ValueError("Scenarios dictionary is empty; nothing to plot.")
@@ -81,6 +85,37 @@ def plot_comparison(scenarios, metric="I", title="Scenario Comparison", save_pat
         plt.show()
 
     plt.close()
+
+
+def animate_grid(grids, title="Epidemic 2D Spread", interval=250, save_path=None, show=True):
+    """
+    Animate a sequence of 2D grids over time.
+
+    Parameters:
+    - grids: List of 2D lists (one per day) containing 'S', 'I', 'R', 'Q', 'V'.
+    - title: Title of the animation.
+    - interval: Delay between frames in milliseconds.
+    - save_path: Optional file path to save the animation (e.g., 'spread.gif').
+    - show: Whether to display the animation window.
+    """
+    if not grids:
+        raise ValueError("Grids list is empty; nothing to animate.")
+
+    state_to_int = {"S": 0, "I": 1, "R": 2, "Q": 3, "V": 4}
+    colors = ["blue", "red", "green", "orange", "purple"]
+    labels = [
+        "Susceptible (S)",
+        "Infected (I)",
+        "Recovered (R)",
+        "Quarantined (Q)",
+        "Vaccinated (V)",
+    ]
+    cmap = ListedColormap(colors)
+
+    numeric_grids = []
+    for grid in grids:
+        day_array = np.array([[state_to_int[cell] for cell in row] for row in grid])
+        numeric_grids.append(day_array)
 
 
 
