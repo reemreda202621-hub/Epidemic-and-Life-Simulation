@@ -132,8 +132,12 @@ def main():
         elif choice=="2":
             params=get_custom_parameters()
         elif choice=="3":
+            if input("Use custom parameters for comparison? (y/n): ").strip().lower() == "y":
+                base_params=get_custom_parameters()
+            else:
+                base_params=DEFAULT_PARAMETERS
             seed=get_seed()
-            run_comparison(DEFAULT_PARAMETERS,seed=seed)
+            run_comparison(base_params,seed=seed)
             continue
         elif choice=="4":
             print("goodbye :p")
