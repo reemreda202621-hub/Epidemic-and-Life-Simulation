@@ -155,8 +155,7 @@ def main():
         saved_file = save_to_csv(history)
         print(f"Results saved to {saved_file}")
         plot_simulation(history)
-        if input("Show 2D grid animation? (y/n): ").strip().lower() == "y":
-            animate_grid(grids, save_path="epidemic_spread.gif")
+        animate_grid(grids, save_path="epidemic_spread.gif")
 # Only launch the interactive menu when main.py is run directly (not when imported by pytest)
 if __name__ == "__main__":
     main()
