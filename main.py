@@ -112,11 +112,15 @@ def run_comparison(base_params, seed=None):
     """Run all comparison scenarios and plot the results."""
     scenario_params=build_comparison_scenarios(base_params)
     # Run each scenario with the same seed so the comparison is fair and reproducible
-    scenarios={
-        name:run_simulation(params,seed=seed)
-        for name, params in scenario_params.items()
-    }
+    scenarios={}
+    scenario_grids={}
+    for name, params in scenario_params.items():
+        history, grids = run_simulation(params, seed=seed, return_grids=True)
+        scenarios[name] = history
+        scenario_grids[name] = grids
     plot_comparison(scenarios)
+    if input("Show 2x2 comparison grid animation? (y/n): ").strip().lower() == "y":
+        animate_comparison_grids(scenario_grids, save_path="comparison_spread.gif")
 
 
 def main():
