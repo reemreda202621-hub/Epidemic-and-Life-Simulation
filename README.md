@@ -1,18 +1,28 @@
 # SIRQV Epidemic Simulation
-This program visualizes the spread of an epidemic over the course of multiple days on a *2D grid* across **5** population states: **S**usceptible, **I**nfected, **R**ecovered, **Q**uarantined, **V**accinated (**SIRQV**!).
+
+This program visualizes the spread of an epidemic over the course of multiple days on a *2D grid* across **5** population states: **S**usceptible, **I**nfected, **R**ecovered, **Q**uarantined, and **V**accinated (**SIRQV**!).
 
 ## Preview
+
 ![2D Epidemic Spread](sample_data/epidemic_spread.gif)
+
 ![Population Curves](sample_data/simulation_plot.png)
+
 ![Intervention Comparison](sample_data/comparison_plot.png)
 
+![2x2 Scenario Comparison](sample_data/comparison_spread.gif)
+
 ## Key Features
-- Starts with a terminal menu giving the user several options between running with default or custom epidemic parameters, and scenario comparison mode.
-- "Realistic" spatial movement of the cells while keeping quarantined cells stationary.
+
+- Interactive terminal menu supporting default parameters, custom parameters, and a 4-strategy scenario comparison mode (using either default or custom base parameters).
+- Spatial movement of cells across the grid (`move_prob`) while keeping quarantined cells stationary.
 - Optional integer seed for reproducible simulations.
-- Automated CSV, population trends export, and 2D animated grid display (exported as GIF).
+- Automated CSV export, population trend plots, single-run 2D grid `.gif` animation, and synchronized 2×2 comparison `.gif` animation.
 
 ## Quick Start
+
+**Prerequisites:** Python 3.10+
+
 1. **Clone the repository**
    ```bash
    git clone https://github.com/reemreda202621-hub/Epidemic-and-Life-Simulation
@@ -35,31 +45,31 @@ This program visualizes the spread of an epidemic over the course of multiple da
    ```
    *(Verifies grid initialization, neighbor bounds, population conservation, cell movement, seed reproducibility, scenario isolation, and CSV export.)*
 
-   ## How the SIRQV Model Works
+## How the SIRQV Model Works
+
 *Firstly,* let's explain the population states:
+
 | State | Description |
 | :--- | :--- |
 | ![Susceptible (S)](https://img.shields.io/badge/Susceptible_(S)-BFDBFE?style=flat-square) | Cells that are prone to infection by neighboring infected cells; default state of all cells **except** the initially infected. |
-| ![Infected (I)](https://img.shields.io/badge/Infected_(I)-FECACA?style=flat-square) | Cells that carry the disease and can spread it to neighboring cells. Initial infected have no chance of recovery at Day 1. |
+| ![Infected (I)](https://img.shields.io/badge/Infected_(I)-FECACA?style=flat-square) | Cells that carry the disease and can spread it to neighboring cells. Infected cells cannot recover during Days 1–2. |
 | ![Recovered (R)](https://img.shields.io/badge/Recovered_(R)-BBF7D0?style=flat-square) | Cells that previously carried the disease and cannot be reinfected. |
-| ![Quarantined (Q)](https://img.shields.io/badge/Quarantined_(Q)-FED7AA?style=flat-square) | Infected cells that cannot infect neighboring cells and cannot move. |
-| ![Vaccinated (V)](https://img.shields.io/badge/Vaccinated_(V)-E9D5FF?style=flat-square) | Previously Susceptible cells that got the vaccination and cannot be infected. |
+| ![Quarantined (Q)](https://img.shields.io/badge/Quarantined_(Q)-FED7AA?style=flat-square) | Infected cells that cannot infect neighboring cells and cannot move, but can still recover. |
+| ![Vaccinated (V)](https://img.shields.io/badge/Vaccinated_(V)-E9D5FF?style=flat-square) | Previously Susceptible cells that received the vaccine and cannot be infected. |
 
 ### Daily Simulation Cycle
+
 Each simulated day goes through **three stages:**
-- **Stage 1: Spread, Recovery, and Quarantine** 
 
-Infected cells start to spread the disease to neighboring Susceptible cells (up, down, left, right) based on `infected_prob`. Starting on Day 2, Infected cells can either enter recovery based on `recovery_prob` or once `quarantine_day` is reached, the cell enters Quarantine based on `quarantine_rate`.
+- **Stage 1: Spread, Recovery, and Quarantine**  
+  Infected (`I`) cells can spread the disease to adjacent Susceptible (`S`) neighbors (up, down, left, right) based on `infection_prob`. Starting on Day 3 (`day > 2`), Infected cells can recover based on `recovery_prob`, or—once `quarantine_day` is reached—enter Quarantine (`Q`) based on `quarantine_rate`. Quarantined cells can also recover each day based on `recovery_prob`.
+- **Stage 2: Vaccination**  
+  Starting on `vaccination_day`, remaining Susceptible (`S`) cells can be vaccinated (`V`) each day based on `vaccination_rate`.
+- **Stage 3: Cell Movement**  
+  Non-quarantined cells randomly swap positions with an adjacent non-quarantined neighbor based on `move_prob` (at most once per day), while **Quarantined (`Q`) cells remain stationary**.
 
-* **Stage 2: Vaccination**
+> **Early Termination:** The simulation stops automatically before `max_days` if no active Infected (`I`) or Quarantined (`Q`) cells remain.
 
-On `vaccination_day`, vaccinations start to occur to Susceptible cells based on `vaccination_prob`.
-
-* **Stage 3: Cell Movement**
-
-All cells move by randomly swapping places with neighboring cells **except for the Quarantined cells.** 
-
-## Parameters Table
 ### Simulation Parameters
 
 | Parameter | Default | Valid Range | Description |
@@ -87,11 +97,13 @@ This simulation generates all data procedurally—no external input dataset is r
 * `sample_data/comparison_spread.gif` — Synchronized 2×2 grid animation of all 4 strategies
 
 ### How to Reproduce the Exact Outputs
+
 1. Run `python main.py`.
-2. Select **Option 1** (default parameters), enter seed **`42`**, and confirm the 2D animation to reproduce `simulation_results.csv`, `simulation_plot.png`, and `epidemic_spread.gif`.
-3. Select **Option 3** (scenario comparison), choose **`n`** for default parameters, enter seed **`42`**, and enter **`y`** for the 2×2 animation to reproduce `comparison_plot.png` and `comparison_spread.gif`.
+2. Select **Option 1** (default parameters) and enter seed **`42`** to generate `simulation_results.csv`, `simulation_plot.png`, and `epidemic_spread.gif`.
+3. Select **Option 3** (scenario comparison), enter **`n`** for default parameters, enter seed **`42`**, and enter **`y`** for the 2×2 animation to generate `comparison_plot.png` and `comparison_spread.gif`.
 
 ### Sample CSV Output (`simulation_results.csv`)
+
 ```csv
 day,S,I,R,Q,V
 0,395,5,0,0,0
@@ -116,6 +128,6 @@ Epidemic-and-Life-Simulation/
 
 | Member | Responsibilities |
 | :--- | :--- |
-| **Adham Ahmed** | Core SIRQV simulation engine (`simulation.py`), cell movement, unit tests, README.md file |
-| **Jana Walid** | CLI interface & comparison orchestration (`main.py`), unit tests, README.md file |
+| **Adham Ahmed** | Core SIRQV simulation engine (`simulation.py`), cell movement, unit tests, `README.md` |
+| **Jana Walid** | CLI interface & comparison orchestration (`main.py`), unit tests, `README.md` |
 | **Reem Reda** | Data visualization & 2D grid animations (`visualization.py`), CSV export (`io_utils.py`) |
