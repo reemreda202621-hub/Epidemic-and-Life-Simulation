@@ -1,9 +1,9 @@
 """Automated unit tests for the SIRQV Epidemic and Life Simulation project."""
-
+import random
 import csv
 import pytest
 
-from simulation import create_grid, get_neighbors, count_states, run_simulation
+from simulation import create_grid, get_neighbors, count_states, move_cells, run_simulation
 from io_utils import save_to_csv
 from main import DEFAULT_PARAMETERS, build_comparison_scenarios
 from visualization import plot_simulation, plot_comparison, animate_grid
@@ -117,3 +117,55 @@ def test_visualization_empty_inputs_raise_error():
         plot_comparison({}, show=False, save_path=None)
     with pytest.raises(ValueError):
         animate_grid([], show=False, save_path=None)
+
+
+# --- Movement related tests ---
+def test_move_cells_conserves_population():
+    """Swapping cells must never create or erase individuals."""
+    random.seed(42)
+    grid = [
+        ["S", "I", "R"],
+        ["Q", "V", "S"],
+        ["I", "S", "S"],
+    ]
+    before = count_states(grid, 0)
+    move_cells(grid, move_prob=1.0)
+    after = count_states(grid, 0)
+
+    assert before == after
+
+
+def test_move_cells_keeps_quarantined_stationary():
+    """Quarantined ('Q') cells must never move or be swapped with."""
+    random.seed(42)
+    grid = [
+        ["S", "I", "S"],
+        ["S", "Q", "S"],
+        ["Q", "S", "V"],
+    ]
+    for _ in range(10):
+        move_cells(grid, move_prob=1.0)
+
+    assert grid[1][1] == "Q"
+    assert grid[2][0] == "Q"
+
+
+def test_run_simulation_reproducible_with_movement():
+    """Simulations with cell movement must produce identical histories for the same seed."""
+    params = {
+        "rows": 10,
+        "cols": 10,
+        "initial_infected": 3,
+        "infection_prob": 0.3,
+        "recovery_prob": 0.1,
+        "quarantine_rate": 0.2,
+        "vaccination_rate": 0.15,
+        "quarantine_day": 3,
+        "vaccination_day": 5,
+        "move_prob": 0.3,
+        "max_days": 20,
+    }
+    history_1 = run_simulation(params, seed=42)
+    history_2 = run_simulation(params, seed=42)
+
+    assert history_1 == history_2
