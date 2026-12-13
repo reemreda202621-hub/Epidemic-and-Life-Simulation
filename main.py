@@ -1,7 +1,7 @@
 """Command-line interface for the SIRQV Epidemic and Life Simulation."""
 from io_utils import save_to_csv
 from simulation import run_simulation
-from visualization import plot_simulation, plot_comparison, animate_grid
+from visualization import plot_simulation, plot_comparison, animate_grid, animate_comparison_grids
 
 # Default simulation settings used for Option 1 (quick run) and Option 3 (comparison)
 DEFAULT_PARAMETERS = {"rows":20, 
