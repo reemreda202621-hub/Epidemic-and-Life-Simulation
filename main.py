@@ -13,7 +13,8 @@ DEFAULT_PARAMETERS = {"rows":20,
                       "vaccination_rate":0.15,
                       "quarantine_day":5,
                       "vaccination_day":10,
-                      "max_days":100
+                      "max_days":100,
+                      "move_prob": 0.2
                       }
 
 def get_int(prompt,min_val=1,max_val=None):
@@ -78,7 +79,8 @@ def get_custom_parameters():
                     "vaccination_rate":get_float("Please enter vaccination rate (0.0-1.0): "),
                     "quarantine_day":get_int("Please enter quarantine start day (>=0): ",min_val=0),
                     "vaccination_day":get_int("Please enter vaccination day(>=0): ",min_val=0),
-                    "max_days":get_int("Please enter maximum simulation days(>=1): ",min_val=1)
+                    "move_prob":get_float("Please enter cell movement probability (0.0-1.0): "),
+                    "max_days":get_int("Please enter maximum simulation days(>=1): ",min_val=1),
                     }
     return custom_params
 
@@ -154,7 +156,7 @@ def main():
         print(f"Results saved to {saved_file}")
         plot_simulation(history)
         if input("Show 2D grid animation? (y/n): ").strip().lower() == "y":
-            animate_grid(grids)
+            animate_grid(grids, save_path="epidemic_spread.gif")
 # Only launch the interactive menu when main.py is run directly (not when imported by pytest)
 if __name__ == "__main__":
     main()

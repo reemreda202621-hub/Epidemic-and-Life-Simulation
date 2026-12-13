@@ -20,6 +20,29 @@ def print_grid(grid):
     for row in grid:
         print(" ".join(row))
 
+def move_cells(grid, move_prob=0.2):
+    """Randomly swap non-quarantined cells with an adjacent neighbor."""
+    rows = len(grid)
+    cols = len(grid[0]) if rows > 0 else 0
+    moved = set()
+
+    for r in range(rows):
+        for c in range(cols):
+            # Skip cells that already swapped today or are quarantined
+            if (r, c) in moved or grid[r][c] == 'Q':
+                continue
+
+            if random.random() < move_prob:
+                valid_neighbors = [
+                    (nr, nc)
+                    for nr, nc in get_neighbors(grid, r, c)
+                    if (nr, nc) not in moved and grid[nr][nc] != 'Q'
+                ]
+                if valid_neighbors:
+                    nr, nc = random.choice(valid_neighbors)
+                    grid[r][c], grid[nr][nc] = grid[nr][nc], grid[r][c]
+                    moved.add((r, c))
+                    moved.add((nr, nc))
 
 def get_neighbors(grid, r, c):
     """Returns a list of the valid neighboring cells (up, down, left, right) of a cell at position (r, c) in the grid."""
@@ -90,9 +113,13 @@ def step(grid, day, params):
             for c in range (cols):
                 if random.random() < params["vaccination_rate"] and new_grid[r][c] == 'S': # Checks for vaccination day and if the cell is Susceptible.
                     new_grid[r][c] = 'V'
+    # END OF STAGE 2
+    # START OF STAGE 3 - Non-quarantined cells randomly swap with adjacent neighbors.
+    move_prob = params.get("move_prob", 0.0)
+    if move_prob > 0:
+        move_cells(new_grid, move_prob)
 
     return new_grid
-
 
 
 def run_simulation(params, seed = None, return_grids = False):
@@ -117,26 +144,6 @@ def run_simulation(params, seed = None, return_grids = False):
         return history, grids # Returns both the history and the grids for visualization purposes.
     else:
         return history # Returns only the history of the simulation.
-
-if __name__ == "__main__":
-    base_params = {
-        "rows": 10,
-        "cols": 10,
-        "initial_infected": 3,
-        "max_days": 200,
-        "infection_prob": 0.35,
-        "recovery_prob": 0.25,
-        "quarantine_day": 5,
-        "quarantine_rate": 0.3,
-        "vaccination_day": 8,
-        "vaccination_rate": 0.2,
-    }
-
-    # 1. Default return + reproducibility
-    h1 = run_simulation(base_params, seed=42)
-    print(h1) 
-
-
 
 
 
