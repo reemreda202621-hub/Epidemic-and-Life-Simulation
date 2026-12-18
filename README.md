@@ -35,9 +35,15 @@ This program visualizes the spread of an epidemic over the course of multiple da
    ```
 
 3. **Run the simulation**
-   ```bash
-   python main.py
-   ```
+   - **Web Interface (recommended):**
+     ```bash
+     python web_app.py
+     ```
+     Opens the interactive **SIRQV Studio** dashboard in your browser at `http://127.0.0.1:8000` (use `--port` or `--no-browser` as needed).
+   - **Terminal CLI:**
+     ```bash
+     python main.py
+     ```
 
 4. **Run the test suite**
    ```bash
@@ -116,6 +122,8 @@ day,S,I,R,Q,V
 ```text
 Epidemic-and-Life-Simulation/
 ├── main.py              # Interactive CLI menu and simulation orchestration
+├── web_app.py           # Local web server and JSON/CSV/GIF API for the web UI
+├── web/                 # Interactive SIRQV Studio web frontend (HTML/CSS/JS)
 ├── simulation.py        # Core SIRQV grid engine, daily step logic, and cell movement
 ├── visualization.py     # Population plots, comparison charts, and 2D grid GIF animations
 ├── io_utils.py          # CSV export utility

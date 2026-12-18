@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SIRQV Studio — Epidemic &amp; Life Simulation</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- ==================== STARTUP / WELCOME SCREEN ==================== -->
+  <div id="startup-screen" class="startup-screen" role="dialog" aria-modal="true" aria-labelledby="startup-title">
+    <div class="startup-inner">
+      <div class="startup-topbar">
+        <div class="brand">
+          <div class="brand-logo" aria-hidden="true">
+            <span class="dot s"></span>
+            <span class="dot i"></span>
+            <span class="dot r"></span>
+            <span class="dot q"></span>
+          </div>
+          <div class="brand-text">
+            <strong>SIRQV Studio</strong>
+            <span>Interactive Epidemic &amp; Life Simulator</span>
+          </div>
+        </div>
+        <button id="startup-theme-btn" class="btn btn-secondary btn-sm" type="button">
+          Toggle Dark / Light
+        </button>
+      </div>
+
+      <div class="startup-hero">
+        <div class="startup-copy">
+          <span class="startup-eyebrow">Interactive 2D Disease Simulator</span>
+          <h1 id="startup-title">See how an outbreak spreads — and how safety measures stop it.</h1>
+          <p class="startup-lead">
+            Every square on the map is a person. Watch a contagious illness move through a community day by day, and test how <strong>quarantine</strong>, <strong>vaccines</strong>, and <strong>reduced movement</strong> change the outcome.
+          </p>
+
+          <div class="startup-choices">
+            <button id="start-single-btn" class="choice-card primary-choice" type="button">
+              <div class="choice-icon blue">
+                <svg viewBox="0 0 20 20" fill="currentColor"><polygon points="6,4 16,10 6,16"/></svg>
+              </div>
+              <div class="choice-body">
+                <strong>Watch an Outbreak</strong>
+                <span>Launches a balanced simulation and starts playing immediately so you can watch it unfold.</span>
+              </div>
+              <span class="choice-arrow">→</span>
+            </button>
+
+            <button id="start-compare-btn" class="choice-card" type="button">
+              <div class="choice-icon emerald">
+                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="6" height="6" rx="1.2"/><rect x="11" y="3" width="6" height="6" rx="1.2"/><rect x="3" y="11" width="6" height="6" rx="1.2"/><rect x="11" y="11" width="6" height="6" rx="1.2"/></svg>
+              </div>
+              <div class="choice-body">
+                <strong>Compare 4 Safety Strategies</strong>
+                <span>Watch 4 identical communities side by side: No Action, Quarantine Only, Vaccine Only, and Both.</span>
+              </div>
+              <span class="choice-arrow">→</span>
+            </button>
+
+            <button id="start-tour-btn" class="choice-card" type="button">
+              <div class="choice-icon purple">
+                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="10" cy="10" r="7.5"/><path d="M10 9v4.5M10 6.5h.01"/></svg>
+              </div>
+              <div class="choice-body">
+                <strong>Take a 30-Second Guided Tour</strong>
+                <span>New here? We'll walk you through the map, sliders, and charts step by step.</span>
+              </div>
+              <span class="choice-arrow">→</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="startup-visual">
+          <div class="preview-card">
+            <div class="preview-card-head">
+              <span>Live Mini Preview</span>
+              <span id="startup-preview-day" class="mono">Day 0</span>
+            </div>
+            <canvas id="startup-preview-canvas" width="260" height="260"></canvas>
+            <div class="color-key-list">
+              <div class="color-key-item">
+                <i class="swatch s"></i>
+                <div><strong>Healthy (S)</strong> — Can catch the illness from a sick neighbor</div>
+              </div>
+              <div class="color-key-item">
+                <i class="swatch i"></i>
+                <div><strong>Sick (I)</strong> — Spreads the illness to neighbors</div>
+              </div>
+              <div class="color-key-item">
+                <i class="swatch q"></i>
+                <div><strong>Quarantined (Q)</strong> — Isolated; stays still &amp; cannot spread</div>
+              </div>
+              <div class="color-key-item">
+                <i class="swatch v"></i>
+                <div><strong>Vaccinated (V)</strong> — Protected; cannot get sick</div>
+              </div>
+              <div class="color-key-item">
+                <i class="swatch r"></i>
+                <div><strong>Recovered (R)</strong> — Healed &amp; immune</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="startup-steps">
+        <div class="mini-step">
+          <span class="step-num">1</span>
+          <div>
+            <strong>Spread</strong>
+            <p>Each day, sick people can infect healthy people directly next to them.</p>
+          </div>
+        </div>
+        <div class="mini-step">
+          <span class="step-num">2</span>
+          <div>
+            <strong>Recover &amp; Protect</strong>
+            <p>Sick people recover or enter quarantine, while healthy people get vaccinated.</p>
+          </div>
+        </div>
+        <div class="mini-step">
+          <span class="step-num">3</span>
+          <div>
+            <strong>Movement</strong>
+            <p>People move around the map each day — except quarantined people, who stay put.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOP NAVIGATION BAR ==================== -->
+  <header class="topbar">
+    <div class="brand">
+      <button id="btn-home" class="brand-btn" title="Return to Welcome Screen">
+        <div class="brand-logo" aria-hidden="true">
+          <span class="dot s"></span>
+          <span class="dot i"></span>
+          <span class="dot r"></span>
+          <span class="dot q"></span>
+        </div>
+        <div class="brand-text">
+          <h1>SIRQV Studio</h1>
+          <span>Epidemic &amp; Life Simulator</span>
+        </div>
+      </button>
+    </div>
+
+    <nav class="mode-tabs" id="tour-nav" role="tablist" aria-label="Simulation Views">
+      <button class="mode-tab active" data-view="single" role="tab" aria-selected="true">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="6" height="6" rx="1.2"/><rect x="11" y="3" width="6" height="6" rx="1.2"/><rect x="3" y="11" width="6" height="6" rx="1.2"/><rect x="11" y="11" width="6" height="6" rx="1.2"/></svg>
+        <span>Single Outbreak</span>
+      </button>
+      <button class="mode-tab" data-view="compare" role="tab" aria-selected="false">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 15V9m5 6V5m5 10v-7m4 7v-4"/><path d="M2 16h16"/></svg>
+        <span>Compare 4 Strategies</span>
+      </button>
+      <button class="mode-tab" data-view="data" role="tab" aria-selected="false">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="14" height="12" rx="1.5"/><path d="M3 8h14M8 8v8"/></svg>
+        <span>Data &amp; Guide</span>
+      </button>
+    </nav>
+
+    <div class="topbar-actions">
+      <button id="btn-welcome" class="btn btn-ghost btn-sm" title="Open the startup welcome screen">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3.5 9.5L10 4l6.5 5.5V16a1 1 0 01-1 1h-3.5v-4.5h-4V17H4.5a1 1 0 01-1-1V9.5z"/></svg>
+        <span>Welcome</span>
+      </button>
+
+      <button id="btn-tour" class="btn btn-ghost btn-sm" title="Start a quick guided tour of the interface">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10" cy="10" r="7.5"/><path d="M8.5 8a1.7 1.7 0 013.2.8c0 1.2-1.7 1.4-1.7 2.4M10 14.2h.01"/></svg>
+        <span>Quick Tour</span>
+      </button>
+
+      <button id="btn-seed-badge" class="seed-pill" title="This number controls the exact random layout. Click to lock it so you can replay the same outbreak.">
+        <span class="seed-pill-label">Pattern #</span>
+        <strong id="active-seed-display">—</strong>
+      </button>
+
+      <div class="export-group">
+        <button id="btn-export-csv" class="btn btn-ghost btn-sm" title="Download daily counts as a spreadsheet (CSV)">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 3v9m0 0l-3.5-3.5M10 12l3.5-3.5M4 15.5h12"/></svg>
+          <span>CSV</span>
+        </button>
+        <button id="btn-export-png" class="btn btn-ghost btn-sm" title="Save the current chart as a PNG image">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="14" height="12" rx="1.5"/><circle cx="7.5" cy="8.5" r="1.2"/><path d="M4 14l4-4 3 3 2.5-2.5L17 14"/></svg>
+          <span>PNG</span>
+        </button>
+        <button id="btn-export-gif" class="btn btn-ghost btn-sm" title="Export the 2D animation as a shareable GIF">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="14" height="12" rx="1.5"/><polygon points="8.5,7.5 13.5,10 8.5,12.5" fill="currentColor" stroke="none"/></svg>
+          <span>GIF</span>
+        </button>
+      </div>
+
+      <button id="btn-theme" class="icon-btn" title="Switch light / dark theme" aria-label="Toggle theme">
+        <svg id="icon-sun" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10" cy="10" r="3.5"/><path d="M10 2v2m0 12v2M2 10h2m12 0h2M4.3 4.3l1.4 1.4m8.6 8.6l1.4 1.4M15.7 4.3l-1.4 1.4M5.7 14.3l-1.4 1.4"/></svg>
+        <svg id="icon-moon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" class="hidden"><path d="M16.5 12.5A6.5 6.5 0 017.5 3.5a6.5 6.5 0 109 9z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="app-shell">
+    <!-- ==================== LEFT PARAMETER SIDEBAR ==================== -->
+    <aside class="sidebar" id="tour-sidebar" aria-label="Simulation Settings">
+      <div class="sidebar-scroll">
+        <!-- Presets -->
+        <section class="param-section">
+          <div class="section-head">
+            <h2>1. Pick a Scenario</h2>
+          </div>
+          <select id="preset-select" class="select-input" aria-label="Select preset">
+            <option value="default">Default (Balanced)</option>
+          </select>
+          <p id="preset-desc" class="helper-text">Balanced outbreak with quarantine starting Day 5 and vaccines on Day 10.</p>
+        </section>
+
+        <!-- Community Size & Starting Cases -->
+        <section class="param-section">
+          <div class="section-head">
+            <h2>2. Community Size</h2>
+            <span id="pop-badge" class="pill-badge">400 people</span>
+          </div>
+
+          <div class="param-grid-2">
+            <label class="field">
+              <span>Grid Rows</span>
+              <input id="num-rows" type="number" min="2" max="100" step="1" value="20" class="num-input" />
+            </label>
+            <label class="field">
+              <span>Grid Columns</span>
+              <input id="num-cols" type="number" min="2" max="100" step="1" value="20" class="num-input" />
+            </label>
+          </div>
+
+          <div class="slider-field">
+            <div class="slider-top">
+              <label for="range-initial_infected">
+                Starting Sick People
+                <span class="info-tip" data-tip="How many people start out infected on Day 0 (initial_infected).">?</span>
+              </label>
+              <input id="num-initial_infected" type="number" min="1" max="400" step="1" value="5" class="num-inline" />
+            </div>
+            <input id="range-initial_infected" type="range" min="1" max="100" step="1" value="5" />
+          </div>
+        </section>
+
+        <!-- Disease Behavior -->
+        <section class="param-section">
+          <div class="section-head">
+            <h2>3. How the Virus Behaves</h2>
+          </div>
+
+          <div class="slider-field">
+            <div class="slider-top">
+              <label for="range-infection_prob">
+                Spread Chance
+                <span class="info-tip" data-tip="Daily chance a sick person infects each healthy neighbor next to them (0 = never, 1 = always).">?</span>
+              </label>
+              <input id="num-infection_prob" type="number" min="0" max="1" step="0.01" value="0.30" class="num-inline" />
+            </div>
+            <input id="range-infection_prob" type="range" min="0" max="1" step="0.01" value="0.3" />
+          </div>
+
+          <div class="slider-field">
+            <div class="slider-top">
+              <label for="range-recovery_prob">
+                Daily Recovery Chance
+                <span class="info-tip" data-tip="Daily chance a sick or quarantined person recovers and becomes immune (starting Day 3).">?</span>
+              </label>
+              <input id="num-recovery_prob" type="number" min="0" max="1" step="0.01" value="0.10" class="num-inline" />
+            </div>
+            <input id="range-recovery_prob" type="range" min="0" max="1" step="0.01" value="0.1" />
+          </div>
+        </section>
+
+        <!-- Safety Measures -->
+        <section class="param-section">
+          <div class="section-head">
+            <h2>4. Safety Measures</h2>
+          </div>
+
+          <div class="slider-field">
+            <div class="slider-top">
+              <label for="range-quarantine_rate">
+                Quarantine Rate
+                <span class="info-tip" data-tip="Daily chance a sick person is isolated so they stop moving and stop spreading the virus.">?</span>
+              </label>
+              <input id="num-quarantine_rate" type="number" min="0" max="1" step="0.01" value="0.20" class="num-inline" />
+            </div>
+            <input id="range-quarantine_rate" type="range" min="0" max="1" step="0.01" value="0.2" />
+          </div>
+
+          <div class="slider-field">
+            <div class="slider-top">
+              <label for="range-quarantine_day">
+                Quarantine Starts (Day)
+                <span class="info-tip" data-tip="Which day quarantine rules kick in.">?</span>
+              </label>
+              <input id="num-quarantine_day" type="number" min="0" max="500" step="1" value="5" class="num-inline" />
+            </div>
+            <input id="range-quarantine_day" type="range" min="0" max="100" step="1" value="5" />
+          </div>
+
+          <div class="slider-field">
+            <div class="slider-top">
+              <label for="range-vaccination_rate">
+                Vaccination Rate
+                <span class="info-tip" data-tip="Daily chance a healthy person gets vaccinated and becomes permanently protected.">?</span>
+              </label>
+              <input id="num-vaccination_rate" type="number" min="0" max="1" step="0.01" value="0.15" class="num-inline" />
+            </div>
+            <input id="range-vaccination_rate" type="range" min="0" max="1" step="0.01" value="0.15" />
+          </div>
+
+          <div class="slider-field">
+            <div class="slider-top">
+              <label for="range-vaccination_day">
+                Vaccines Start (Day)
+                <span class="info-tip" data-tip="Which day vaccine distribution begins.">?</span>
+              </label>
+              <input id="num-vaccination_day" type="number" min="0" max="500" step="1" value="10" class="num-inline" />
+            </div>
+            <input id="range-vaccination_day" type="range" min="0" max="100" step="1" value="10" />
+          </div>
+        </section>
+
+        <!-- Movement & Time -->
+        <section class="param-section">
+          <div class="section-head">
+            <h2>5. Movement &amp; Duration</h2>
+          </div>
+
+          <div class="slider-field">
+            <div class="slider-top">
+              <label for="range-move_prob">
+                People Moving Around
+                <span class="info-tip" data-tip="Daily chance a non-quarantined person swaps places with a neighbor (higher = faster spread).">?</span>
+              </label>
+              <input id="num-move_prob" type="number" min="0" max="1" step="0.01" value="0.20" class="num-inline" />
+            </div>
+            <input id="range-move_prob" type="range" min="0" max="1" step="0.01" value="0.2" />
+          </div>
+
+          <div class="slider-field">
+            <div class="slider-top">
+              <label for="range-max_days">
+                Max Days to Simulate
+                <span class="info-tip" data-tip="Maximum length of the run. The simulation stops early if everyone recovers.">?</span>
+              </label>
+              <input id="num-max_days" type="number" min="1" max="500" step="1" value="100" class="num-inline" />
+            </div>
+            <input id="range-max_days" type="range" min="5" max="300" step="1" value="100" />
+          </div>
+        </section>
+
+        <!-- Random Pattern / Seed -->
+        <section class="param-section">
+          <div class="section-head">
+            <h2>
+              Random Pattern (Seed)
+              <span class="info-tip" data-tip="Using the same number replays the exact same random outbreak. Leave blank for a brand-new random run.">?</span>
+            </h2>
+            <div class="mini-actions">
+              <button type="button" id="btn-seed-42" class="chip-btn" title="Use the standard demo pattern (42)">Demo 42</button>
+              <button type="button" id="btn-seed-random" class="chip-btn" title="Use a fresh random outbreak each time">Random</button>
+            </div>
+          </div>
+          <input id="input-seed" type="number" step="1" class="text-input" placeholder="Blank = new random run" value="42" />
+        </section>
+      </div>
+
+      <div class="sidebar-footer">
+        <button id="btn-run" class="btn btn-primary btn-block">
+          <svg viewBox="0 0 20 20" fill="currentColor"><polygon points="6,4 16,10 6,16"/></svg>
+          <span id="btn-run-label">Run &amp; Play Simulation</span>
+        </button>
+        <div class="footer-sub-actions">
+          <button id="btn-run-compare" class="btn btn-secondary btn-sm">Compare 4</button>
+          <button id="btn-reset" class="btn btn-ghost btn-sm">Reset Defaults</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ==================== MAIN WORKSPACE ==================== -->
+    <main class="workspace">
+      <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+      <!-- ==================== VIEW 1: SINGLE OUTBREAK ==================== -->
+      <section id="view-single" class="view active">
+        <!-- Plain-English Live Story Banner -->
+        <div class="story-banner" id="single-story-banner">
+          <div class="story-pulse" id="story-pulse"></div>
+          <div class="story-content">
+            <span class="story-tag" id="story-phase-tag">OUTBREAK START</span>
+            <p id="story-text">Press Play or drag the timeline slider below to watch how the outbreak evolves day by day.</p>
+          </div>
+        </div>
+
+        <!-- KPI Summary Cards -->
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <span class="kpi-label">Current Day</span>
+            <div class="kpi-value-row">
+              <strong id="kpi-day" class="kpi-value mono">0 / 0</strong>
+              <span id="kpi-early-badge" class="badge badge-emerald hidden">Outbreak Ended</span>
+            </div>
+            <span id="kpi-day-sub" class="kpi-sub">Active cases right now</span>
+          </div>
+
+          <div class="kpi-card">
+            <span class="kpi-label">Worst Day (Most Sick)</span>
+            <div class="kpi-value-row">
+              <strong id="kpi-peak-i" class="kpi-value mono text-i">0</strong>
+              <span id="kpi-peak-i-pct" class="badge badge-red">0%</span>
+            </div>
+            <span id="kpi-peak-i-day" class="kpi-sub">Peaked on Day 0</span>
+          </div>
+
+          <div class="kpi-card">
+            <span class="kpi-label">Total People Infected</span>
+            <div class="kpi-value-row">
+              <strong id="kpi-attack-rate" class="kpi-value mono">0%</strong>
+            </div>
+            <span id="kpi-ever-infected" class="kpi-sub">0 of 0 caught the virus</span>
+          </div>
+
+          <div class="kpi-card">
+            <span class="kpi-label">Protected by Vaccine</span>
+            <div class="kpi-value-row">
+              <strong id="kpi-final-v" class="kpi-value mono text-v">0</strong>
+              <span id="kpi-final-v-pct" class="badge badge-purple">0%</span>
+            </div>
+            <span id="kpi-final-s-sub" class="kpi-sub">0 stayed healthy unvaccinated</span>
+          </div>
+        </div>
+
+        <!-- Live Population Proportion Bar -->
+        <div class="card proportion-card">
+          <div class="proportion-header">
+            <div class="state-counters" id="single-state-counters">
+              <span class="state-chip"><i class="swatch s"></i>Healthy (S) <strong id="cnt-s" class="mono">0</strong></span>
+              <span class="state-chip"><i class="swatch i"></i>Sick (I) <strong id="cnt-i" class="mono">0</strong></span>
+              <span class="state-chip"><i class="swatch q"></i>Quarantined (Q) <strong id="cnt-q" class="mono">0</strong></span>
+              <span class="state-chip"><i class="swatch r"></i>Recovered (R) <strong id="cnt-r" class="mono">0</strong></span>
+              <span class="state-chip"><i class="swatch v"></i>Vaccinated (V) <strong id="cnt-v" class="mono">0</strong></span>
+            </div>
+            <span id="cell-hover-info" class="hover-readout mono">Point at any square to inspect</span>
+          </div>
+          <div class="stacked-bar" id="single-stacked-bar" aria-label="Community status bar">
+            <div class="seg s" style="width: 100%"></div>
+            <div class="seg i" style="width: 0%"></div>
+            <div class="seg q" style="width: 0%"></div>
+            <div class="seg r" style="width: 0%"></div>
+            <div class="seg v" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- Main Split Stage: 2D Grid + Population Curves -->
+        <div class="stage-grid">
+          <!-- 2D Grid Card -->
+          <div class="card grid-card" id="tour-grid">
+            <div class="card-header">
+              <div>
+                <h3>Community Map (2D Grid)</h3>
+                <span id="grid-meta-subtitle" class="card-sub">Each square represents one person</span>
+              </div>
+              <div class="legend-inline">
+                <span><i class="swatch s"></i>Healthy</span>
+                <span><i class="swatch i"></i>Sick</span>
+                <span><i class="swatch q"></i>Quarantined</span>
+                <span><i class="swatch r"></i>Recovered</span>
+                <span><i class="swatch v"></i>Vaccinated</span>
+              </div>
+            </div>
+
+            <div class="canvas-wrap grid-canvas-wrap">
+              <canvas id="single-grid-canvas" width="520" height="520"></canvas>
+            </div>
+
+            <!-- Playback Controls -->
+            <div class="playback-bar">
+              <div class="playback-buttons">
+                <button id="single-first" class="icon-btn" title="Jump to Day 0" aria-label="First day">
+                  <svg viewBox="0 0 20 20" fill="currentColor"><rect x="4" y="4" width="2.2" height="12" rx="0.8"/><polygon points="15,4 7,10 15,16"/></svg>
+                </button>
+                <button id="single-prev" class="icon-btn" title="Previous day (Left Arrow)" aria-label="Previous day">
+                  <svg viewBox="0 0 20 20" fill="currentColor"><polygon points="13.5,4.5 6.5,10 13.5,15.5"/></svg>
+                </button>
+                <button id="single-play" class="btn btn-primary btn-play" title="Play / Pause (Spacebar)">
+                  <svg id="single-play-icon" viewBox="0 0 20 20" fill="currentColor"><polygon points="6,4 16,10 6,16"/></svg>
+                  <svg id="single-pause-icon" viewBox="0 0 20 20" fill="currentColor" class="hidden"><rect x="5" y="4" width="3.5" height="12" rx="1"/><rect x="11.5" y="4" width="3.5" height="12" rx="1"/></svg>
+                  <span id="single-play-label">Play</span>
+                </button>
+                <button id="single-next" class="icon-btn" title="Next day (Right Arrow)" aria-label="Next day">
+                  <svg viewBox="0 0 20 20" fill="currentColor"><polygon points="6.5,4.5 13.5,10 6.5,15.5"/></svg>
+                </button>
+                <button id="single-last" class="icon-btn" title="Jump to Final Day" aria-label="Last day">
+                  <svg viewBox="0 0 20 20" fill="currentColor"><polygon points="5,4 13,10 5,16"/><rect x="13.8" y="4" width="2.2" height="12" rx="0.8"/></svg>
+                </button>
+              </div>
+
+              <div class="scrubber-wrap">
+                <div class="scrubber-track-box">
+                  <input id="single-scrubber" type="range" min="0" max="100" value="0" aria-label="Simulation day timeline" />
+                  <div id="single-markers" class="timeline-markers"></div>
+                </div>
+                <span id="single-day-pill" class="mono day-pill">Day 0</span>
+              </div>
+
+              <div class="speed-wrap">
+                <select id="single-speed" class="select-sm" aria-label="Playback speed">
+                  <option value="500">0.5× Slow</option>
+                  <option value="250" selected>1× Normal</option>
+                  <option value="125">2× Fast</option>
+                  <option value="65">4× Faster</option>
+                  <option value="32">8× Rapid</option>
+                </select>
+                <label class="loop-toggle" title="Repeat automatically when finished">
+                  <input id="single-loop" type="checkbox" />
+                  <span>Loop</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Population Curves Card -->
+          <div class="card chart-card" id="tour-chart">
+            <div class="card-header">
+              <div>
+                <h3>Cases Over Time</h3>
+                <span class="card-sub">Click or drag anywhere on the chart to jump to that day</span>
+              </div>
+              <div class="series-toggles" id="single-series-toggles">
+                <button class="series-pill active" data-series="S" title="Toggle Healthy (Susceptible)"><i class="swatch s"></i>Healthy</button>
+                <button class="series-pill active" data-series="I" title="Toggle Sick (Infected)"><i class="swatch i"></i>Sick</button>
+                <button class="series-pill active" data-series="R" title="Toggle Recovered"><i class="swatch r"></i>Recovered</button>
+                <button class="series-pill active" data-series="Q" title="Toggle Quarantined"><i class="swatch q"></i>Quarantined</button>
+                <button class="series-pill active" data-series="V" title="Toggle Vaccinated"><i class="swatch v"></i>Vaccinated</button>
+              </div>
+            </div>
+
+            <div class="canvas-wrap chart-canvas-wrap">
+              <canvas id="single-chart-canvas"></canvas>
+              <div id="single-chart-tooltip" class="chart-tooltip hidden"></div>
+            </div>
+
+            <div class="chart-footer-notes">
+              <span class="marker-note"><i class="dash-q"></i> Quarantine starts Day <strong id="note-q-day">5</strong></span>
+              <span class="marker-note"><i class="dash-v"></i> Vaccines start Day <strong id="note-v-day">10</strong></span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 2: 4-SCENARIO COMPARISON ==================== -->
+      <section id="view-compare" class="view">
+        <!-- Headline Takeaway Banner -->
+        <div class="card compare-banner">
+          <div class="compare-banner-text">
+            <span class="badge badge-indigo">Side-by-Side Experiment</span>
+            <h3 id="compare-headline">Comparing 4 safety strategies on identical communities</h3>
+            <p id="compare-subline">All 4 maps start with the exact same people and random pattern, so differences come purely from quarantine and vaccines.</p>
+          </div>
+          <div class="compare-banner-stats">
+            <div class="mini-stat">
+              <span>Worst-Day Peak Cut</span>
+              <strong id="compare-peak-reduction" class="mono">—</strong>
+            </div>
+            <div class="mini-stat">
+              <span>People Spared Illness</span>
+              <strong id="compare-cases-averted" class="mono">—</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Synchronized 2x2 Spatial Grids -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3>4 Communities Side by Side</h3>
+              <span id="compare-grid-sub" class="card-sub">Press Play to watch how quickly each strategy brings the outbreak under control</span>
+            </div>
+            <div class="legend-inline">
+              <span><i class="swatch s"></i>Healthy</span>
+              <span><i class="swatch i"></i>Sick</span>
+              <span><i class="swatch q"></i>Quarantined</span>
+              <span><i class="swatch r"></i>Recovered</span>
+              <span><i class="swatch v"></i>Vaccinated</span>
+            </div>
+          </div>
+
+          <div class="compare-quad-grid" id="compare-quad-grid">
+            <div class="quad-panel" data-scenario="No Intervention">
+              <div class="quad-head">
+                <div>
+                  <span class="quad-title"><i class="strat-dot c0"></i>No Intervention</span>
+                  <span class="quad-desc">No quarantine or vaccines</span>
+                </div>
+                <span class="quad-day mono" id="qday-0">Day 0</span>
+              </div>
+              <canvas class="quad-canvas" id="quad-canvas-0" width="280" height="280"></canvas>
+              <div class="quad-bar" id="qbar-0"></div>
+              <div class="quad-counts mono" id="qcnt-0"></div>
+            </div>
+
+            <div class="quad-panel" data-scenario="Quarantine Only">
+              <div class="quad-head">
+                <div>
+                  <span class="quad-title"><i class="strat-dot c1"></i>Quarantine Only</span>
+                  <span class="quad-desc">Isolate sick people only</span>
+                </div>
+                <span class="quad-day mono" id="qday-1">Day 0</span>
+              </div>
+              <canvas class="quad-canvas" id="quad-canvas-1" width="280" height="280"></canvas>
+              <div class="quad-bar" id="qbar-1"></div>
+              <div class="quad-counts mono" id="qcnt-1"></div>
+            </div>
+
+            <div class="quad-panel" data-scenario="Vaccine Only">
+              <div class="quad-head">
+                <div>
+                  <span class="quad-title"><i class="strat-dot c2"></i>Vaccine Only</span>
+                  <span class="quad-desc">Vaccinate healthy people only</span>
+                </div>
+                <span class="quad-day mono" id="qday-2">Day 0</span>
+              </div>
+              <canvas class="quad-canvas" id="quad-canvas-2" width="280" height="280"></canvas>
+              <div class="quad-bar" id="qbar-2"></div>
+              <div class="quad-counts mono" id="qcnt-2"></div>
+            </div>
+
+            <div class="quad-panel" data-scenario="Both">
+              <div class="quad-head">
+                <div>
+                  <span class="quad-title"><i class="strat-dot c3"></i>Both Together</span>
+                  <span class="quad-desc">Quarantine + vaccination</span>
+                </div>
+                <span class="quad-day mono" id="qday-3">Day 0</span>
+              </div>
+              <canvas class="quad-canvas" id="quad-canvas-3" width="280" height="280"></canvas>
+              <div class="quad-bar" id="qbar-3"></div>
+              <div class="quad-counts mono" id="qcnt-3"></div>
+            </div>
+          </div>
+
+          <!-- Shared Comparison Playback Bar -->
+          <div class="playback-bar">
+            <div class="playback-buttons">
+              <button id="compare-first" class="icon-btn" title="Jump to Day 0" aria-label="First day">
+                <svg viewBox="0 0 20 20" fill="currentColor"><rect x="4" y="4" width="2.2" height="12" rx="0.8"/><polygon points="15,4 7,10 15,16"/></svg>
+              </button>
+              <button id="compare-prev" class="icon-btn" title="Previous day" aria-label="Previous day">
+                <svg viewBox="0 0 20 20" fill="currentColor"><polygon points="13.5,4.5 6.5,10 13.5,15.5"/></svg>
+              </button>
+              <button id="compare-play" class="btn btn-primary btn-play" title="Play / Pause">
+                <svg id="compare-play-icon" viewBox="0 0 20 20" fill="currentColor"><polygon points="6,4 16,10 6,16"/></svg>
+                <svg id="compare-pause-icon" viewBox="0 0 20 20" fill="currentColor" class="hidden"><rect x="5" y="4" width="3.5" height="12" rx="1"/><rect x="11.5" y="4" width="3.5" height="12" rx="1"/></svg>
+                <span id="compare-play-label">Play</span>
+              </button>
+              <button id="compare-next" class="icon-btn" title="Next day" aria-label="Next day">
+                <svg viewBox="0 0 20 20" fill="currentColor"><polygon points="6.5,4.5 13.5,10 6.5,15.5"/></svg>
+              </button>
+              <button id="compare-last" class="icon-btn" title="Jump to Final Day" aria-label="Last day">
+                <svg viewBox="0 0 20 20" fill="currentColor"><polygon points="5,4 13,10 5,16"/><rect x="13.8" y="4" width="2.2" height="12" rx="0.8"/></svg>
+              </button>
+            </div>
+
+            <div class="scrubber-wrap">
+              <div class="scrubber-track-box">
+                <input id="compare-scrubber" type="range" min="0" max="100" value="0" aria-label="Comparison timeline" />
+              </div>
+              <span id="compare-day-pill" class="mono day-pill">Day 0</span>
+            </div>
+
+            <div class="speed-wrap">
+              <select id="compare-speed" class="select-sm" aria-label="Comparison playback speed">
+                <option value="500">0.5× Slow</option>
+                <option value="250" selected>1× Normal</option>
+                <option value="125">2× Fast</option>
+                <option value="65">4× Faster</option>
+                <option value="32">8× Rapid</option>
+              </select>
+              <label class="loop-toggle">
+                <input id="compare-loop" type="checkbox" />
+                <span>Loop</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Comparison Chart + Summary Table -->
+        <div class="compare-bottom-grid">
+          <div class="card chart-card">
+            <div class="card-header">
+              <div>
+                <h3>Strategy Curve Comparison</h3>
+                <span class="card-sub">Choose which group to compare across all 4 strategies</span>
+              </div>
+              <div class="metric-pills" id="compare-metric-pills">
+                <button class="metric-pill active" data-metric="I">Sick (I)</button>
+                <button class="metric-pill" data-metric="S">Healthy (S)</button>
+                <button class="metric-pill" data-metric="R">Recovered (R)</button>
+                <button class="metric-pill" data-metric="Q">Quarantined (Q)</button>
+                <button class="metric-pill" data-metric="V">Vaccinated (V)</button>
+              </div>
+            </div>
+            <div class="canvas-wrap chart-canvas-wrap">
+              <canvas id="compare-chart-canvas"></canvas>
+              <div id="compare-chart-tooltip" class="chart-tooltip hidden"></div>
+            </div>
+          </div>
+
+          <div class="card table-card">
+            <div class="card-header">
+              <div>
+                <h3>Impact Summary</h3>
+                <span class="card-sub">How much each strategy reduced the outbreak</span>
+              </div>
+            </div>
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Strategy</th>
+                    <th>Peak Sick</th>
+                    <th>Peak Day</th>
+                    <th>Days</th>
+                    <th>Infected %</th>
+                    <th>Vaccinated</th>
+                    <th>vs None</th>
+                  </tr>
+                </thead>
+                <tbody id="compare-summary-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 3: DATA & GUIDE ==================== -->
+      <section id="view-data" class="view">
+        <div class="data-view-grid">
+          <!-- Daily Counts Table -->
+          <div class="card data-table-card">
+            <div class="card-header">
+              <div>
+                <h3>Day-by-Day Numbers</h3>
+                <span class="card-sub">Click any row to jump straight to that day on the map</span>
+              </div>
+              <div class="table-controls">
+                <select id="data-source-select" class="select-sm" aria-label="Select dataset">
+                  <option value="single">Single Outbreak</option>
+                </select>
+                <button id="btn-table-csv" class="btn btn-secondary btn-sm">Download CSV</button>
+              </div>
+            </div>
+            <div class="table-scroll tall-scroll">
+              <table class="data-table clickable-rows">
+                <thead>
+                  <tr>
+                    <th>Day</th>
+                    <th class="text-s">Healthy (S)</th>
+                    <th class="text-i">Sick (I)</th>
+                    <th class="text-r">Recovered (R)</th>
+                    <th class="text-q">Quarantined (Q)</th>
+                    <th class="text-v">Vaccinated (V)</th>
+                    <th>Active (I+Q)</th>
+                    <th>Ever Sick %</th>
+                  </tr>
+                </thead>
+                <tbody id="daily-data-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Model Reference Guide -->
+          <div class="card model-guide-card">
+            <div class="card-header">
+              <div>
+                <h3>How the SIRQV Simulation Works</h3>
+                <span class="card-sub">Plain-English guide to the rules in simulation.py</span>
+              </div>
+            </div>
+
+            <div class="guide-body">
+              <h4>The 5 Colors on the Map</h4>
+              <div class="state-guide-list">
+                <div class="state-guide-item">
+                  <span class="state-badge s">S</span>
+                  <div>
+                    <strong>Healthy — Susceptible (S)</strong>
+                    <p>Not sick yet, but can catch the virus from a sick person directly up, down, left, or right of them.</p>
+                  </div>
+                </div>
+                <div class="state-guide-item">
+                  <span class="state-badge i">I</span>
+                  <div>
+                    <strong>Sick — Infected (I)</strong>
+                    <p>Actively carries and spreads the virus to neighbors. Cannot recover during the first 2 days (<code>day &gt; 2</code>).</p>
+                  </div>
+                </div>
+                <div class="state-guide-item">
+                  <span class="state-badge r">R</span>
+                  <div>
+                    <strong>Recovered (R)</strong>
+                    <p>Previously sick or quarantined, now healed and immune — cannot get sick again.</p>
+                  </div>
+                </div>
+                <div class="state-guide-item">
+                  <span class="state-badge q">Q</span>
+                  <div>
+                    <strong>Quarantined (Q)</strong>
+                    <p>A sick person who has been isolated. They cannot infect neighbors and never move on the grid, and will eventually recover.</p>
+                  </div>
+                </div>
+                <div class="state-guide-item">
+                  <span class="state-badge v">V</span>
+                  <div>
+                    <strong>Vaccinated (V)</strong>
+                    <p>A healthy person who received the vaccine and is permanently protected from infection.</p>
+                  </div>
+                </div>
+              </div>
+
+              <h4>What Happens Each Simulated Day</h4>
+              <ol class="stage-list">
+                <li>
+                  <strong>Stage 1 — Spread, Recovery &amp; Quarantine:</strong>
+                  Sick people can infect adjacent healthy neighbors (<code>infection_prob</code>). Starting Day 3, sick people can recover (<code>recovery_prob</code>), or once <code>quarantine_day</code> arrives, enter Quarantine (<code>quarantine_rate</code>). Quarantined people recover at <code>recovery_prob</code>.
+                </li>
+                <li>
+                  <strong>Stage 2 — Vaccination Rollout:</strong>
+                  Once <code>day &gt;= vaccination_day</code>, healthy people have a daily chance (<code>vaccination_rate</code>) to get vaccinated.
+                </li>
+                <li>
+                  <strong>Stage 3 — People Moving Around:</strong>
+                  Non-quarantined people can swap places with an adjacent neighbor (<code>move_prob</code>, at most once per day). Quarantined people always stay in place.
+                </li>
+              </ol>
+
+              <div class="callout-box">
+                <strong>Automatic Stop:</strong> The simulation finishes early before <code>max_days</code> as soon as nobody is Sick (<code>I</code>) or Quarantined (<code>Q</code>) anymore.
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ==================== INTERACTIVE QUICK TOUR OVERLAY ==================== -->
+  <div id="tour-backdrop" class="tour-backdrop hidden" aria-hidden="true"></div>
+  <div id="tour-popover" class="tour-popover hidden" role="dialog" aria-labelledby="tour-step-title">
+    <div class="tour-popover-top">
+      <span id="tour-step-counter" class="badge badge-indigo">Step 1 of 4</span>
+      <button id="tour-close-btn" class="tour-close" aria-label="Close tour">×</button>
+    </div>
+    <h4 id="tour-step-title">Welcome to SIRQV Studio</h4>
+    <p id="tour-step-body"></p>
+    <div class="tour-popover-actions">
+      <button id="tour-prev-btn" class="btn btn-ghost btn-sm" type="button">Back</button>
+      <button id="tour-next-btn" class="btn btn-primary btn-sm" type="button">Next</button>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
