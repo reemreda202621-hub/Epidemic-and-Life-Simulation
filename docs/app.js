@@ -39,9 +39,10 @@
   ];
 
   const appState = {
+    backendMode: "client", // auto-upgrades to "python" if web_app.py API responds
     defaults: null,
     presets: [],
-    gifAvailable: false,
+    gifAvailable: true,
     activeView: "single",
     theme: "light",
 
@@ -268,9 +269,29 @@
   // ==================== API Calls ====================
 
   async function loadDefaults() {
-    const res = await fetch("/api/defaults");
-    if (!res.ok) throw new Error("Failed to load defaults");
-    const data = await res.json();
+    let data = null;
+    try {
+      const res = await fetch("./api/defaults", { cache: "no-store" });
+      const contentType = res.headers.get("content-type") || "";
+      if (res.ok && contentType.includes("application/json")) {
+        data = await res.json();
+        appState.backendMode = "python";
+      }
+    } catch (_) {
+      // Static hosting (e.g. GitHub Pages) — fall back cleanly to client engine
+    }
+
+    if (!data && window.SIRQVEngine) {
+      appState.backendMode = "client";
+      data = {
+        defaults: window.SIRQVEngine.DEFAULT_PARAMETERS,
+        presets: window.SIRQVEngine.PRESETS,
+        gif_available: true,
+      };
+    }
+
+    if (!data) throw new Error("Could not initialize simulation engine.");
+
     appState.defaults = data.defaults;
     appState.presets = data.presets || [];
     appState.gifAvailable = Boolean(data.gif_available);
@@ -307,13 +328,19 @@
     try {
       const params = readParamsFromUI();
       const seed = readSeedFromUI();
-      const res = await fetch("/api/simulate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ params, seed }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Simulation failed.");
+      let data;
+
+      if (appState.backendMode === "python") {
+        const res = await fetch("./api/simulate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ params, seed }),
+        });
+        data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Simulation failed.");
+      } else {
+        data = window.SIRQVEngine.runSingle(params, seed);
+      }
 
       appState.singleData = data;
       appState.singleDay = 0;
@@ -340,13 +367,19 @@
     try {
       const params = readParamsFromUI();
       const seed = readSeedFromUI();
-      const res = await fetch("/api/compare", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ params, seed }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Comparison failed.");
+      let data;
+
+      if (appState.backendMode === "python") {
+        const res = await fetch("./api/compare", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ params, seed }),
+        });
+        data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Comparison failed.");
+      } else {
+        data = window.SIRQVEngine.runComparison(params, seed);
+      }
 
       appState.compareData = data;
       appState.compareDay = 0;
@@ -1339,30 +1372,41 @@
   async function exportCSV() {
     try {
       const isCompare = appState.activeView === "compare" && appState.compareData;
-      const payload = isCompare
-        ? {
-            mode: "compare",
-            scenarios: Object.fromEntries(
-              SCENARIO_ORDER.map((n) => [n, appState.compareData.scenarios[n].history])
-            ),
-          }
-        : {
-            mode: "single",
-            history: appState.singleData?.history || [],
-          };
+      const filename = isCompare ? "comparison_results.csv" : "simulation_results.csv";
 
-      const res = await fetch("/api/export/csv", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.error || "CSV export failed");
+      if (appState.backendMode === "python") {
+        const payload = isCompare
+          ? {
+              mode: "compare",
+              scenarios: Object.fromEntries(
+                SCENARIO_ORDER.map((n) => [n, appState.compareData.scenarios[n].history])
+              ),
+            }
+          : {
+              mode: "single",
+              history: appState.singleData?.history || [],
+            };
+
+        const res = await fetch("./api/export/csv", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        if (!res.ok) {
+          const err = await res.json();
+          throw new Error(err.error || "CSV export failed");
+        }
+        const blob = await res.blob();
+        triggerDownload(blob, filename);
+      } else {
+        const csvText = isCompare
+          ? window.SIRQVEngine.comparisonToCSV(
+              Object.fromEntries(SCENARIO_ORDER.map((n) => [n, appState.compareData.scenarios[n].history]))
+            )
+          : window.SIRQVEngine.historyToCSV(appState.singleData?.history || []);
+        triggerDownload(new Blob([csvText], { type: "text/csv;charset=utf-8" }), filename);
       }
-      const blob = await res.blob();
-      triggerDownload(blob, isCompare ? "comparison_results.csv" : "simulation_results.csv");
-      showToast(isCompare ? "Downloaded comparison_results.csv" : "Downloaded simulation_results.csv");
+      showToast(`Downloaded ${filename}`);
     } catch (err) {
       showToast(err.message, true);
     }
@@ -1404,25 +1448,32 @@
     }
     const speedMs = parseInt($(isCompare ? "compare-speed" : "single-speed").value, 10) || 250;
     const fps = Math.max(2, Math.min(15, Math.round(1000 / speedMs)));
+    const filename = isCompare ? "comparison_spread.gif" : "epidemic_spread.gif";
 
     showToast("Generating animated GIF...", false, 10000);
     try {
-      const res = await fetch("/api/export/gif", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          mode: isCompare ? "compare" : "single",
-          params: isCompare ? activeData.base_params : activeData.params,
-          seed: activeData.seed,
-          fps,
-        }),
-      });
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.error || "GIF generation failed");
+      let blob;
+      if (appState.backendMode === "python") {
+        const res = await fetch("./api/export/gif", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            mode: isCompare ? "compare" : "single",
+            params: isCompare ? activeData.base_params : activeData.params,
+            seed: activeData.seed,
+            fps,
+          }),
+        });
+        if (!res.ok) {
+          const err = await res.json();
+          throw new Error(err.error || "GIF generation failed");
+        }
+        blob = await res.blob();
+      } else {
+        blob = isCompare
+          ? window.SIRQVEngine.buildComparisonGIFBlob(activeData, fps)
+          : window.SIRQVEngine.buildSingleGIFBlob(activeData, fps);
       }
-      const blob = await res.blob();
-      const filename = isCompare ? "comparison_spread.gif" : "epidemic_spread.gif";
       triggerDownload(blob, filename);
       showToast(`Downloaded ${filename}`);
     } catch (err) {

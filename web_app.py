@@ -77,7 +77,7 @@ except Exception:
 
 
 BASE_DIR = Path(__file__).resolve().parent
-WEB_DIR = BASE_DIR / "web"
+WEB_DIR = BASE_DIR / "docs" if (BASE_DIR / "docs").is_dir() else BASE_DIR / "web"
 
 # simulation.py uses Python's global `random` module, so serialize runs with a lock
 # to guarantee deterministic, race-free reproducibility across concurrent HTTP requests.
